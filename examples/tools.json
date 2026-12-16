@@ -1,0 +1,33 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "get_weather",
+      "description": "Get the current weather for a city.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": {"type": "string", "description": "City name, e.g. 'Paris'"},
+          "unit": {"type": "string", "description": "'celsius' or 'fahrenheit'", "default": "celsius"}
+        },
+        "required": ["city"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_flights",
+      "description": "Search for flights between two airports on a date.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "origin": {"type": "string", "description": "IATA code of departure airport"},
+          "destination": {"type": "string", "description": "IATA code of arrival airport"},
+          "date": {"type": "string", "description": "Departure date, YYYY-MM-DD"}
+        },
+        "required": ["origin", "destination", "date"]
+      }
+    }
+  }
+]

@@ -2,4 +2,6 @@
 __pycache__/
 *.pyc
 outputs/
+# Gated HF dataset: regenerate with scripts/prepare_xlam.py instead of committing
+data/xlam/
 checkpoints/

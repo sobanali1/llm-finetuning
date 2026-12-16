@@ -6,6 +6,7 @@ Usage:
 """
 
 import argparse
+import json
 import time
 from threading import Thread
 
@@ -15,8 +16,8 @@ from transformers import TextIteratorStreamer
 from llm_finetuning.model import load_config, load_model
 
 
-def generate(model, tokenizer, messages: list[dict], gen_cfg: dict, stream: bool = True) -> str:
-    text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+def generate(model, tokenizer, messages: list[dict], gen_cfg: dict, stream: bool = True, tools: list | None = None) -> str:
+    text = tokenizer.apply_chat_template(messages, tools=tools, tokenize=False, add_generation_prompt=True)
     inputs = tokenizer([text], return_tensors="pt").to(model.device)
 
     streamer = TextIteratorStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True)
@@ -45,6 +46,7 @@ def main():
     parser.add_argument("--prompt", help="Single prompt; omit for interactive chat")
     parser.add_argument("--precision", choices=["fp16", "bf16", "4bit", "8bit"], help="Override config precision")
     parser.add_argument("--adapter", help="Override config adapter_path (LoRA)")
+    parser.add_argument("--tools", help="JSON file with a list of OpenAI-style tool definitions")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -58,15 +60,21 @@ def main():
     else:
         print("WARNING: CUDA not available, running on CPU")
 
-    system = {"role": "system", "content": cfg["system_prompt"]}
     gen_cfg = cfg["generation"]
+    tools = None
+    if args.tools:
+        with open(args.tools, encoding="utf-8") as f:
+            tools = json.load(f)
+        print(f"Tools: {', '.join(t['function']['name'] for t in tools)}")
+    # With tools, use the chat template's default system prompt to match xLAM training data
+    base = [] if tools else [{"role": "system", "content": cfg["system_prompt"]}]
 
     if args.prompt:
-        generate(model, tokenizer, [system, {"role": "user", "content": args.prompt}], gen_cfg)
+        generate(model, tokenizer, base + [{"role": "user", "content": args.prompt}], gen_cfg, tools=tools)
         return
 
     print("Interactive chat. Commands: /reset clears history, /exit quits.\n")
-    history = [system]
+    history = list(base)
     while True:
         try:
             user = input(">>> ").strip()
@@ -77,11 +85,11 @@ def main():
         if user == "/exit":
             break
         if user == "/reset":
-            history = [system]
+            history = list(base)
             print("History cleared.")
             continue
         history.append({"role": "user", "content": user})
-        reply = generate(model, tokenizer, history, gen_cfg)
+        reply = generate(model, tokenizer, history, gen_cfg, tools=tools)
         history.append({"role": "assistant", "content": reply})
 
 
