@@ -9,6 +9,12 @@ Loss is computed on the final assistant turn only.
 
 import argparse
 import json
+import os
+import sys
+
+# Reduce CUDA memory fragmentation from variable-length batches (not supported on Windows)
+if sys.platform != "win32":
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 import torch
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
